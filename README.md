@@ -6,7 +6,7 @@
 [![Zero Trust](https://img.shields.io/badge/NIST-SP%20800--207-blueviolet.svg)](https://csrc.nist.gov/publications/detail/sp/800-207/final)
 [![SPIFFE/SPIRE](https://img.shields.io/badge/SPIFFE-Identity%20Mesh-brightgreen.svg)](https://spiffe.io)
 
-An enterprise-grade Zero Trust infrastructure security and microsegmentation suite. Features automated Mutual TLS (mTLS) PKI certificate generation with SPIFFE ID URIs, strict host-level default-deny `nftables` packet filtering with watchdog rollback protection, and SPIRE node agent workload attestation configuration.
+A Zero Trust infrastructure security and microsegmentation script collection featuring Mutual TLS (mTLS) PKI certificate generation with SPIFFE ID URIs, host-level default-deny `nftables` packet filtering with watchdog rollback protection, and SPIRE node agent workload attestation configs.
 
 ---
 
@@ -91,6 +91,16 @@ bash scripts/healthcheck.sh
 # Test mTLS manager mock mode
 python3 mtls/mtls_cert_manager.py --mock-test
 ```
+
+## Safe Dry-Run & Test Mode
+
+Before running host-modifying scripts on a live server, use safe local checks:
+
+- **Shell syntax & lint:** `find . -type f -name "*.sh" -print0 | xargs -0 -n1 bash -n` and `shellcheck --severity=error` (runs automatically in CI).
+- **Certificate manager mock mode:** `python3 mtls/mtls_cert_manager.py --mock-test` validates SPIFFE URI parsing without generating keys or touching `/etc`.
+- **Firewall script without `nft`:** When `nft` is not installed (CI or workstations), `firewall/apply-firewall.sh` prints a warning and exits `0` without modifying network rules. Run it with `sudo` only on a host with console/out-of-band recovery access.
+- **SPIRE registration without `spire-server`:** When `spire-server` is not in `PATH`, `spire/register-workload.sh` emulates the registration output and exits `0` without contacting a server.
+- **Warning:** `firewall/apply-firewall.sh` modifies live host packet filtering when `nft` is present, and `file-integrity.sh` writes to `/var/log/etc_hashes.baseline`. Never run them blindly with elevated privileges on production systems.
 
 ---
 

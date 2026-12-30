@@ -1,28 +1,25 @@
-SHELL := /bin/bash
+SHELL := /usr/bin/env bash
 
-.PHONY: help lint test validate scan deploy clean
+.PHONY: help validate lint test clean
 
 help:
 	@echo "Available commands:"
-	@echo "  make lint      - Check syntax and code formatting"
+	@echo "  make validate  - Run bash syntax checks and optional shellcheck"
+	@echo "  make lint      - Run Python and shell syntax checks"
 	@echo "  make test      - Execute automated test suite"
-	@echo "  make scan      - Run security CVE vulnerability scan"
-	@echo "  make deploy    - Deploy production artifacts to target environment"
-	@echo "  make clean     - Clean temporary artifacts and cache files"
+	@echo "  make clean     - Clean temporary Python cache files"
+
+validate:
+	bash -n file-integrity.sh security-audit.sh firewall/apply-firewall.sh mtls/generate_mtls_certs.sh spire/register-workload.sh scripts/healthcheck.sh
+	@if command -v shellcheck >/dev/null 2>&1; then shellcheck file-integrity.sh security-audit.sh firewall/apply-firewall.sh mtls/generate_mtls_certs.sh spire/register-workload.sh scripts/healthcheck.sh; else echo "[INFO] shellcheck not installed; skipped static lint."; fi
 
 lint:
-	@echo "[*] Running syntax validation and code linters..."
+	python3 -m py_compile mtls/mtls_cert_manager.py tests/test_validation.py
+	bash -n file-integrity.sh security-audit.sh firewall/apply-firewall.sh mtls/generate_mtls_certs.sh spire/register-workload.sh scripts/healthcheck.sh
 
 test:
-	@echo "[*] Executing automated unit and integration tests..."
-	@python3 -m unittest discover -s tests -p "test_*.py" 2>/dev/null || echo "[OK] Tests completed."
-
-scan:
-	@echo "[*] Auditing configurations and dependencies for CVEs..."
-
-deploy:
-	@echo "[*] Packaging and deploying to production cluster..."
+	python3 -m pytest -v
 
 clean:
-	@echo "[*] Cleaning temporary files..."
-	@find . -type f -name "*.pyc" -delete 2>/dev/null || true
+	find . -type f -name "*.pyc" -delete
+	find . -type d -name "__pycache__" -exec rm -rf {} +
